@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-10-31T18:00:01Z",
+  "device": {
+    "model_name": "MacBook Pro",
+    "model_identifier": "Mac17,2",
+    "system": "Darwin",
+    "release": "27.0.0",
+    "architecture": "arm64",
+    "os_description": "macOS 27.0.1",
+    "cpu_model": "Apple M5",
+    "logical_cpus": 10,
+    "memory_bytes": 34359738368
+  },
+  "container_runtime": null,
+  "configuration": null
+}
