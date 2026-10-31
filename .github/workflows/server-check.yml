@@ -1,0 +1,63 @@
+name: Daily server check
+
+on:
+  schedule:
+    # 00:17 UTC / 04:17 Asia/Dubai, once a day.
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: daily-server-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Clone server source with Git
+        shell: bash
+        run: |
+          git --version
+          git clone --depth 1 --branch main \
+            https://github.com/yohimik/dockerfiles.git "$RUNNER_TEMP/dockerfiles"
+
+      - name: Run Python server function
+        id: server
+        shell: bash
+        env:
+          REPOSITORY_PROVIDER: github
+          REPOSITORY: ${{ github.repository }}
+          REPOSITORY_TOKEN: ${{ secrets.REPOSITORY_TOKEN }}
+          INACTIVITY_DAYS: '30'
+        run: |
+          if [[ -z "$REPOSITORY_TOKEN" ]]; then
+            echo 'Add the REPOSITORY_TOKEN Actions secret with repository Administration read/write permission.' >&2
+            exit 1
+          fi
+          python "$RUNNER_TEMP/dockerfiles/images/laptop-location-server/function/main.py" \
+            > "$RUNNER_TEMP/server-result.json"
+          cat "$RUNNER_TEMP/server-result.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          result = json.loads((Path(os.environ["RUNNER_TEMP"]) / "server-result.json").read_text())
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("stop-schedule={}\n".format(str(result["stop_schedule"]).lower()))
+          PY
+
+      - name: Disable this workflow after publication
+        if: steps.server.outputs.stop-schedule == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/server-check.yml/disable"
