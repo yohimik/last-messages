@@ -1,0 +1,9 @@
+{
+  "altitude_m": null,
+  "horizontal_accuracy_m": 35,
+  "latitude": 24.422563903649131,
+  "longitude": 54.573715237580728,
+  "observed_at": "2026-11-01T01:00:00Z",
+  "source": "macos_core_location",
+  "recorded_at": "2026-11-01T01:00:01Z"
+}
